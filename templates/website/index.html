@@ -765,7 +765,7 @@
 							{% endfor %}
 							{% endif %}
 			<div class="contact_grid_right">
-				<form id="appointmentForm" method="POST">
+				<form id="appointmentForm" method="POST" action="">
 					{% csrf_token %}
 
 					<div class="contact_left_grid">
@@ -887,45 +887,37 @@
 
 <!-- js-scripts -->	
 	<script>
-		document.getElementById("appointmentForm").addEventListener("submit", function(e) {
-    e.preventDefault();
+		$("#appointmentForm").submit((e) => {
+			e.preventDefault();
 
-    let form = this;
-    let formData = new FormData(form);
+			const btn = $("#appointmentForm input[type=submit]");
+			btn.prop("disabled", true);
 
-    fetch("{% url 'appointment_page' %}", {
-        method: "POST",
-        body: formData,
-        headers: {
-            "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-		console.log(data);
-
-        if (data.status === "success") {
-            Swal.fire({
-                title: "Your hair’s next chapter? Iconic. See you soon. ✂️✨",
-                text: data.message,
-                icon: "success"
-            });
-
-            form.reset();
-        } else {
-            Swal.fire({
-                title: "Error",
-                text: "Form validation failed!",
-                icon: "error"
-            });
-        }
-
-    })
-    .catch(error => {
-        console.error(error);
-    });
-});
-
+			$.ajax({
+				url: "{% url 'appointment_page' %}",
+				data: $("#appointmentForm").serialize(),
+				method: "post",
+				dataType: "json",
+				success: function (response) {
+					Swal.fire({
+						title: "Your hair’s next chapter? Iconic. See you soon. ✂️✨",
+						text: response.message,
+						icon: "success"
+					});
+					$("#appointmentForm")[0].reset();
+				},
+				error: function (err) {
+					let msg = "Something went wrong. Please try again.";
+					if (err.responseJSON && err.responseJSON.errors) {
+						msg = Object.values(err.responseJSON.errors).flat().join("\n");
+					}
+					Swal.fire({ title: "Error", text: msg, icon: "error" });
+				},
+				complete: function () {
+					btn.prop("disabled", false);
+				}
+			});
+		});
 	</script>
 </body>
 
